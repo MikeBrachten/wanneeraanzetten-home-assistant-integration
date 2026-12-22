@@ -143,10 +143,17 @@ class WanneerAanzettenOptionsFlow(config_entries.OptionsFlow):
     async def async_step_init(self, user_input: dict[str, Any] | None = None):
         return self.async_show_menu(step_id="init", menu_options=["market", "contract"])
 
+    @callback
+    def _async_save(self, user_input: dict[str, Any]):
+        """Save the options and reload only if something changed."""
+        options = {**self.config_entry.options, **user_input}
+        if self.hass.config_entries.async_update_entry(self.config_entry, options=options):
+            self.hass.config_entries.async_schedule_reload(self.config_entry.entry_id)
+        return self.async_create_entry(title="", data=options)
+
     async def async_step_market(self, user_input: dict[str, Any] | None = None):
         if user_input is not None:
-            options = {**self.config_entry.options, **user_input}
-            return self.async_create_entry(title="", data=options)
+            return self._async_save(user_input)
         return self.async_show_form(
             step_id="market",
             data_schema=vol.Schema(
@@ -163,8 +170,7 @@ class WanneerAanzettenOptionsFlow(config_entries.OptionsFlow):
 
     async def async_step_contract(self, user_input: dict[str, Any] | None = None):
         if user_input is not None:
-            options = {**self.config_entry.options, **user_input}
-            return self.async_create_entry(title="", data=options)
+            return self._async_save(user_input)
         return self.async_show_form(
             step_id="contract",
             data_schema=vol.Schema(

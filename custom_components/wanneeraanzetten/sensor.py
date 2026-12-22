@@ -1,10 +1,13 @@
 """Current wholesale electricity price, excluding taxes and supplier markup."""
 
+import math
+
 from homeassistant.components.sensor import SensorEntity, SensorStateClass
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
+from .const import SETTINGS_URL
 from .entity import WanneerAanzettenEntity
 
 
@@ -67,12 +70,9 @@ class SpotPriceSensor(WanneerAanzettenEntity, SensorEntity):
         }
 
 
-SETTINGS_URL = "https://wanneeraanzetten.nl/?view=settings"
-
-
 def _tariff_complete(tariff: dict, country: str) -> bool:
     return country == "NL" and all(
-        isinstance(tariff.get(key), (int, float)) and not isinstance(tariff.get(key), bool)
+        type(tariff.get(key)) in (int, float) and math.isfinite(tariff[key])
         for key in ("inkoop", "eb", "btw")
     )
 

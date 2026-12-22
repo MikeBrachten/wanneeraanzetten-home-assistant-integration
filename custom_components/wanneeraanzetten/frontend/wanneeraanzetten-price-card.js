@@ -20,6 +20,12 @@ class WanneerAanzettenPriceCard extends HTMLElement {
       );
       if (discovered) this.config = { ...(this.config || {}), entity: discovered[0] };
     }
+    // Home Assistant sets this on every state change; redraw only when ours changes.
+    const state = hass.states[this.config?.entity];
+    const language = hass.locale?.language;
+    if (this.shadowRoot && state === this._state && language === this._language) return;
+    this._state = state;
+    this._language = language;
     this.render();
   }
 
@@ -57,14 +63,15 @@ class WanneerAanzettenPriceCard extends HTMLElement {
       return;
     }
     const attrs = entity.attributes || {};
-    const prices = Array.isArray(attrs.prices) ? attrs.prices.filter((item) => Number.isFinite(item.spot)).slice(0, 96) : [];
+    const prices = Array.isArray(attrs.prices) ? attrs.prices.filter((item) => Number.isFinite(item.spot)) : [];
     const allIn = attrs.tariff_configured === true && prices.some((item) => Number.isFinite(item.estimated_all_in));
     const now = Date.now();
     const rows = prices.map((item) => ({
       ...item,
       startMs: Date.parse(item.start),
       value: allIn ? item.estimated_all_in : item.spot,
-    })).filter((item) => Number.isFinite(item.startMs));
+    })).filter((item) => Number.isFinite(item.startMs))
+      .filter((item, _, all) => item.startMs < all[0].startMs + 24 * 60 * 60 * 1000);
     const chart = this.makeChart(rows, now);
     const current = Number.isFinite(Number(entity.state)) ? Number(entity.state) : null;
     const currentText = current === null ? (english ? "No price available" : "Geen prijs beschikbaar") : `${current.toLocaleString(undefined, { minimumFractionDigits: 3, maximumFractionDigits: 5 })} €/kWh`;
@@ -143,7 +150,10 @@ class WanneerAanzettenPriceCardEditor extends HTMLElement {
   setConfig(config) { this.config = config || {}; this.render(); }
   set hass(hass) {
     this._hass = hass;
-    this.render();
+    // Rebuilding here would close the picker while someone is using it.
+    const picker = this.shadowRoot?.querySelector("ha-entity-picker");
+    if (picker) picker.hass = hass;
+    else this.render();
   }
   render() {
     if (!this._hass) return;

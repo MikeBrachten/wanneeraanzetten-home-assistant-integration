@@ -1,0 +1,2 @@
+# Newest Home Assistant, tested end to end without the pytest plugin.
+homeassistant==2026.12.3

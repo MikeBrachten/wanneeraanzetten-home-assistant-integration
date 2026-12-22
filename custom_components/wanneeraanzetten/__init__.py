@@ -10,16 +10,18 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_ACCESS_TOKEN, Platform
 from homeassistant.core import EVENT_HOMEASSISTANT_STARTED, CoreState, HomeAssistant
 from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .api import CannotConnect, InvalidAuth, WanneerAanzettenApi
 from .const import DOMAIN
 from .coordinator import LOGGER, NAME, WanneerAanzettenCoordinator
+from .entity import account_device_info
 
 PLATFORMS = [Platform.SENSOR, Platform.BINARY_SENSOR]
 _LOGGER = logging.getLogger(__name__)
 _CARD_URL = f"/{DOMAIN}/wanneeraanzetten-price-card.js"
-_CARD_VERSION = "0.2.0"
+_CARD_VERSION = "0.2.1-beta"
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 
@@ -107,10 +109,7 @@ async def _async_setup_frontend(hass: HomeAssistant) -> None:
     if hass.state is CoreState.running:
         hass.async_create_task(register())
     else:
-        hass.bus.async_listen_once(
-            EVENT_HOMEASSISTANT_STARTED,
-            lambda event: hass.async_create_task(register(event)),
-        )
+        hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STARTED, register)
 
 
 async def async_setup(hass: HomeAssistant, config: dict) -> bool:
@@ -125,14 +124,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     coordinator = WanneerAanzettenCoordinator(hass, entry)
     await coordinator.async_config_entry_first_refresh()
     entry.runtime_data = coordinator
+    # Appliances link to the account device, so it has to exist before they do.
+    account = dr.async_get(hass).async_get_or_create(
+        config_entry_id=entry.entry_id, **account_device_info(coordinator.account_id)
+    )
+    coordinator.account_device_id = account.id
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
-    entry.async_on_unload(entry.add_update_listener(async_reload_entry))
     return True
-
-
-async def async_reload_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
-    """Apply updated country settings."""
-    await hass.config_entries.async_reload(entry.entry_id)
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
