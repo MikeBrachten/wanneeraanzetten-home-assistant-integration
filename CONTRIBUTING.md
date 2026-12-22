@@ -38,7 +38,9 @@ the hosted service. Review the security policy before reporting authentication v
 1. Update `custom_components/wanneeraanzetten/manifest.json` and CHANGELOG.md.
 2. Run the test suite, lint, and `python scripts/build_release.py`.
 3. Push the release commit and wait for CI to pass.
-4. Create a `vX.Y.Z` tag matching the manifest version.
+4. In GitHub, open **Actions → Release → Run workflow** on `main`. It creates the `vX.Y.Z` tag
+   from the manifest version. Pushing a matching tag yourself works too. A version with a suffix,
+   such as `-beta`, is published as a pre-release.
 5. The release workflow tests the tagged code, validates the version, builds the ZIP, and publishes
    the GitHub release only after secret scanning and the dependency audit pass. A checksum file accompanies the archive.
 

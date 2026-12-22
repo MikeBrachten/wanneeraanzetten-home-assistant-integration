@@ -3,6 +3,8 @@ name: Release
 on:
   push:
     tags: ['v*']
+  # The "Run workflow" button: tags the current main with the manifest version.
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -11,6 +13,7 @@ jobs:
   security:
     uses: ./.github/workflows/security.yml
   release:
+    if: github.ref_type == 'tag' || github.ref == 'refs/heads/main'
     needs: security
     name: Publish verified release
     runs-on: ubuntu-latest
@@ -26,15 +29,17 @@ jobs:
           python-version: '3.14'
           cache: pip
           cache-dependency-path: tests/requirements.txt
-      - name: Check tag and integration version match
-        env:
-          RELEASE_TAG: ${{ github.ref_name }}
+      - name: Determine the release tag
         run: |
           python - <<'PY'
           import json, os
           from pathlib import Path
           version = json.loads(Path('custom_components/wanneeraanzetten/manifest.json').read_text())['version']
-          assert os.environ['RELEASE_TAG'] == f'v{version}', 'Tag must match manifest version'
+          if os.environ['GITHUB_REF_TYPE'] == 'tag':
+              assert os.environ['GITHUB_REF_NAME'] == f'v{version}', 'Tag must match manifest version'
+          assert Path('CHANGELOG.md').read_text().split('## ', 2)[1].startswith(version), 'Changelog must start with this version'
+          with open(os.environ['GITHUB_ENV'], 'a') as env:
+              env.write(f'RELEASE_TAG=v{version}\n')
           PY
       - run: python -m pip install -r tests/requirements.txt
       - run: python -m pytest -q
@@ -52,9 +57,18 @@ jobs:
       - name: Publish GitHub release and installation files
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG: ${{ github.ref_name }}
         run: |
           # A suffix such as -beta keeps HACS from offering the build to everyone.
           flags=()
           if [[ "$RELEASE_TAG" == *-* ]]; then flags+=(--prerelease); fi
-          gh release create "$RELEASE_TAG" dist/wanneeraanzetten.zip dist/SHA256SUMS --verify-tag --title "Wanneer Aanzetten $RELEASE_TAG" --notes-file dist/RELEASE_NOTES.md "${flags[@]}"
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            flags+=(--verify-tag)
+          else
+            # Never move or reuse a tag that already points somewhere.
+            if git ls-remote --exit-code --tags "https://github.com/$GITHUB_REPOSITORY" "refs/tags/$RELEASE_TAG"; then
+              echo "::error::$RELEASE_TAG already exists. Raise the version in manifest.json first."
+              exit 1
+            fi
+            flags+=(--target "$GITHUB_SHA")
+          fi
+          gh release create "$RELEASE_TAG" dist/wanneeraanzetten.zip dist/SHA256SUMS --title "Wanneer Aanzetten $RELEASE_TAG" --notes-file dist/RELEASE_NOTES.md "${flags[@]}"
