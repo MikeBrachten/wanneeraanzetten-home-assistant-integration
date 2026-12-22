@@ -21,7 +21,7 @@ from .entity import account_device_info
 PLATFORMS = [Platform.SENSOR, Platform.BINARY_SENSOR]
 _LOGGER = logging.getLogger(__name__)
 _CARD_URL = f"/{DOMAIN}/wanneeraanzetten-price-card.js"
-_CARD_VERSION = "0.2.1"
+_CARD_VERSION = "0.2.1-beta"
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 

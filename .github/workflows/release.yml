@@ -53,4 +53,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ github.ref_name }}
-        run: gh release create "$RELEASE_TAG" dist/wanneeraanzetten.zip dist/SHA256SUMS --verify-tag --title "Wanneer Aanzetten $RELEASE_TAG" --notes-file dist/RELEASE_NOTES.md
+        run: |
+          # A suffix such as -beta keeps HACS from offering the build to everyone.
+          flags=()
+          if [[ "$RELEASE_TAG" == *-* ]]; then flags+=(--prerelease); fi
+          gh release create "$RELEASE_TAG" dist/wanneeraanzetten.zip dist/SHA256SUMS --verify-tag --title "Wanneer Aanzetten $RELEASE_TAG" --notes-file dist/RELEASE_NOTES.md "${flags[@]}"

@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.2.1
+## 0.2.1-beta — 2026-12-22
 
 - Fix the dashboard card editor resetting the entity picker on every Home Assistant state change.
 - Stop redrawing the price graph for unrelated state changes, so tooltips stay open.

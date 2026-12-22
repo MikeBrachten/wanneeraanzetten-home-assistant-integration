@@ -285,7 +285,7 @@ async def test_card_resource_is_added_to_lovelace_storage(hass):
     resources.async_create_item.assert_awaited_once_with(
         {
             "res_type": "module",
-            "url": "/wanneeraanzetten/wanneeraanzetten-price-card.js?v=0.2.1",
+            "url": "/wanneeraanzetten/wanneeraanzetten-price-card.js?v=0.2.1-beta",
         }
     )
 
@@ -295,7 +295,7 @@ async def test_yaml_managed_lovelace_uses_global_card_script(hass):
     with patch("custom_components.wanneeraanzetten.add_extra_js_url") as add_extra_js_url:
         assert await _async_register_card_resource(hass)
     add_extra_js_url.assert_called_once_with(
-        hass, "/wanneeraanzetten/wanneeraanzetten-price-card.js?v=0.2.1"
+        hass, "/wanneeraanzetten/wanneeraanzetten-price-card.js?v=0.2.1-beta"
     )
 
 
