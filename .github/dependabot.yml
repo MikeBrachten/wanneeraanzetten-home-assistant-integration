@@ -18,6 +18,11 @@ updates:
       - requirements-ha-2026.3.txt
     schedule:
       interval: weekly
+    # These mirror what Home Assistant ships; change them only with the test plugin.
+    ignore:
+      - dependency-name: bleak
+      - dependency-name: bleak-retry-connector
+      - dependency-name: habluetooth
     groups:
       home-assistant-test-runtime:
         patterns:
