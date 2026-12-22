@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Fix the dashboard card not being added to Lovelace Resources when Home Assistant starts, caused by a thread-unsafe startup listener.
+
 ## 0.2.0 — 2026-10-31
 
 - Promote 0.2.0-beta2 to stable without changes to integration behavior.

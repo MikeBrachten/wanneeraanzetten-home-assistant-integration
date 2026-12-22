@@ -7,10 +7,11 @@ from unittest.mock import AsyncMock, patch
 import pytest
 from homeassistant import config_entries
 from homeassistant.const import CONF_ACCESS_TOKEN, CONF_EMAIL, CONF_PASSWORD
+from homeassistant.core import EVENT_HOMEASSISTANT_STARTED, CoreState
 from homeassistant.data_entry_flow import FlowResultType
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.wanneeraanzetten import _async_register_card_resource
+from custom_components.wanneeraanzetten import _async_register_card_resource, async_setup
 from custom_components.wanneeraanzetten.api import CannotConnect, InvalidAuth
 from custom_components.wanneeraanzetten.const import CONF_COUNTRY, CONF_RESOLUTION, DOMAIN
 
@@ -295,3 +296,17 @@ async def test_yaml_managed_lovelace_uses_global_card_script(hass):
     add_extra_js_url.assert_called_once_with(
         hass, "/wanneeraanzetten/wanneeraanzetten-price-card.js?v=0.2.0"
     )
+
+
+async def test_card_resource_is_registered_after_home_assistant_starts(hass):
+    hass.set_state(CoreState.not_running)
+    hass.http = SimpleNamespace(async_register_static_paths=AsyncMock())
+    with patch(
+        "custom_components.wanneeraanzetten._async_register_card_resource", return_value=True
+    ) as register:
+        await async_setup(hass, {})
+        register.assert_not_called()
+        hass.set_state(CoreState.running)
+        hass.bus.async_fire(EVENT_HOMEASSISTANT_STARTED)
+        await hass.async_block_till_done()
+    register.assert_awaited_once_with(hass)

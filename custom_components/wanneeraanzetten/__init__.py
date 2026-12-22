@@ -107,10 +107,7 @@ async def _async_setup_frontend(hass: HomeAssistant) -> None:
     if hass.state is CoreState.running:
         hass.async_create_task(register())
     else:
-        hass.bus.async_listen_once(
-            EVENT_HOMEASSISTANT_STARTED,
-            lambda event: hass.async_create_task(register(event)),
-        )
+        hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STARTED, register)
 
 
 async def async_setup(hass: HomeAssistant, config: dict) -> bool:
