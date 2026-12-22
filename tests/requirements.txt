@@ -1,6 +1,6 @@
 # Home Assistant 2026.10.4 is pinned by the test plugin below.
 pytest-homeassistant-custom-component==0.13.375
 ruff==0.17.8
-habluetooth==7.1.2
+habluetooth==9.0.0
 bleak==3.0.2
 bleak-retry-connector==4.7.1
