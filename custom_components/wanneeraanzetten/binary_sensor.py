@@ -47,13 +47,18 @@ class RecommendedNowSensor(WanneerAanzettenEntity, BinarySensorEntity):
 
     @property
     def device_info(self) -> DeviceInfo:
-        return DeviceInfo(
+        info = dict(
             identifiers={(DOMAIN, f"{self.coordinator.account_id}_{self.device_id}")},
             name=self.device.get("name", self.initial_name),
             manufacturer=NAME,
-            via_device=(DOMAIN, self.coordinator.account_id),
             configuration_url=BASE_URL,
         )
+        # Home Assistant 2027.8 drops via_device; older releases lack via_device_id.
+        if "via_device_id" in DeviceInfo.__annotations__:
+            info["via_device_id"] = self.coordinator.account_device_id
+        else:
+            info["via_device"] = (DOMAIN, self.coordinator.account_id)
+        return DeviceInfo(**info)
 
     @property
     def icon(self) -> str:

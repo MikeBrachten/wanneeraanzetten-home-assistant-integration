@@ -12,7 +12,10 @@ updates:
   - package-ecosystem: pip
     directory: /tests
     exclude-paths:
-      - requirements-ha-*.txt
+      # Fixed compatibility floors. requirements-ha-latest.txt should keep moving.
+      - requirements-ha-2025.1.txt
+      - requirements-ha-2025.6.txt
+      - requirements-ha-2026.3.txt
     schedule:
       interval: weekly
     groups:

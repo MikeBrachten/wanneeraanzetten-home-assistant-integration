@@ -7,6 +7,17 @@ from .const import DOMAIN, NAME, SETTINGS_URL
 from .coordinator import WanneerAanzettenCoordinator
 
 
+def account_device_info(account_id: str) -> dict:
+    """Describe the linked account as a service device."""
+    return dict(
+        identifiers={(DOMAIN, account_id)},
+        name=NAME,
+        manufacturer=NAME,
+        entry_type=DeviceEntryType.SERVICE,
+        configuration_url=SETTINGS_URL,
+    )
+
+
 class WanneerAanzettenEntity(CoordinatorEntity[WanneerAanzettenCoordinator]):
     """An entity associated with the linked account."""
 
@@ -14,10 +25,4 @@ class WanneerAanzettenEntity(CoordinatorEntity[WanneerAanzettenCoordinator]):
 
     @property
     def device_info(self) -> DeviceInfo:
-        return DeviceInfo(
-            identifiers={(DOMAIN, self.coordinator.account_id)},
-            name=NAME,
-            manufacturer=NAME,
-            entry_type=DeviceEntryType.SERVICE,
-            configuration_url=SETTINGS_URL,
-        )
+        return DeviceInfo(**account_device_info(self.coordinator.account_id))

@@ -9,6 +9,7 @@ from homeassistant import config_entries
 from homeassistant.const import CONF_ACCESS_TOKEN, CONF_EMAIL, CONF_PASSWORD
 from homeassistant.core import EVENT_HOMEASSISTANT_STARTED, CoreState
 from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.helpers import device_registry as dr
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.wanneeraanzetten import _async_register_card_resource, async_setup
@@ -284,7 +285,7 @@ async def test_card_resource_is_added_to_lovelace_storage(hass):
     resources.async_create_item.assert_awaited_once_with(
         {
             "res_type": "module",
-            "url": "/wanneeraanzetten/wanneeraanzetten-price-card.js?v=0.2.0",
+            "url": "/wanneeraanzetten/wanneeraanzetten-price-card.js?v=0.2.1",
         }
     )
 
@@ -294,7 +295,7 @@ async def test_yaml_managed_lovelace_uses_global_card_script(hass):
     with patch("custom_components.wanneeraanzetten.add_extra_js_url") as add_extra_js_url:
         assert await _async_register_card_resource(hass)
     add_extra_js_url.assert_called_once_with(
-        hass, "/wanneeraanzetten/wanneeraanzetten-price-card.js?v=0.2.0"
+        hass, "/wanneeraanzetten/wanneeraanzetten-price-card.js?v=0.2.1"
     )
 
 
@@ -310,3 +311,13 @@ async def test_card_resource_is_registered_after_home_assistant_starts(hass):
         hass.bus.async_fire(EVENT_HOMEASSISTANT_STARTED)
         await hass.async_block_till_done()
     register.assert_awaited_once_with(hass)
+
+
+async def test_appliance_links_to_account_device(hass, mock_api):
+    entry = await setup_entry(hass)
+    registry = dr.async_get(hass)
+    devices = {
+        next(iter(device.identifiers))[1]: device
+        for device in dr.async_entries_for_config_entry(registry, entry.entry_id)
+    }
+    assert devices["usr_1_dev_1"].via_device_id == devices["usr_1"].id

@@ -1,7 +1,12 @@
 # Changelog
 
-## Unreleased
+## 0.2.1
 
+- Fix the dashboard card editor resetting the entity picker on every Home Assistant state change.
+- Stop redrawing the price graph for unrelated state changes, so tooltips stay open.
+- Limit the price graph to 24 hours.
+- Ignore non-numeric tariff values instead of calculating an invalid estimate.
+- Remove two deprecated calls reported by current Home Assistant releases.
 - Fix the dashboard card not being added to Lovelace Resources when Home Assistant starts, caused by a thread-unsafe startup listener.
 
 ## 0.2.0 — 2026-10-31
